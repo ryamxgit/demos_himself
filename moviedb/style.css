@@ -5,7 +5,7 @@ input, select, textarea, button { font: inherit; font-size: 16px; padding: 10px;
 button { background: #c8452d; border-color: #c8452d; cursor: pointer; }
 button.secundario { background: #2a2e36; border-color: #3a3f48; }
 button.peligro { background: none; color: #ff8a75; }
-header { display: flex; gap: 12px; align-items: center; }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 header h1 { flex: 1; font-size: 1.4rem; }
 #buscador { display: flex; gap: 8px; }
 #buscador input { flex: 1; min-width: 0; }

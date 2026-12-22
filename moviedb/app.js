@@ -1,6 +1,7 @@
 const $ = (s) => document.querySelector(s);
 const csrf = $('meta[name="csrf"]').content;
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const LUGARES = { cine: 'Cine', home: 'Home Cinema' };
 let actual = null; // película abierta en el diálogo
 
 async function api(accion, params = {}, body = null) {
@@ -52,6 +53,7 @@ function abrir(p) {
   $('#ficha-error').textContent = '';
   f.fecha_vista.max = hoy();
   f.fecha_vista.value = p.fecha_vista || hoy();
+  f.lugar.value = p.lugar || 'cine';
   f.nota.value = p.nota ?? '';
   f.comentario.value = p.comentario || '';
   $('#eliminar').hidden = !p.id;
@@ -63,14 +65,19 @@ async function cargar(anio) {
   const sel = $('#anio');
   const elegido = Number(anio || data.anios[0]);
   sel.replaceChildren(...data.anios.map((a) => new Option(a, a, false, a === elegido)));
-  const lista = data.peliculas;
+  const filtro = $('#filtro').value;
+  const lista = data.peliculas.filter((p) => !filtro || p.lugar === filtro);
   $('#resumen').textContent = `${lista.length} ${lista.length === 1 ? 'película' : 'películas'} en ${elegido}`;
+  if (!filtro && lista.length) {
+    const cine = lista.filter((p) => p.lugar === 'cine').length;
+    $('#resumen').textContent += ` (Cine: ${cine} · Home Cinema: ${lista.length - cine})`;
+  }
   const porMes = Array(12).fill(0);
   lista.forEach((p) => porMes[Number(p.fecha_vista.slice(5, 7)) - 1]++);
   $('#meses').textContent = porMes.map((n, i) => n && `${MESES[i]}: ${n}`).filter(Boolean).join(' · ');
   $('#vistas').replaceChildren(...lista.map((p) => {
     const fecha = p.fecha_vista.split('-').reverse().join('-');
-    return tarjeta(p, fecha + (p.nota ? ` · ★ ${p.nota}` : ''));
+    return tarjeta(p, `${fecha} · ${LUGARES[p.lugar]}` + (p.nota ? ` · ★ ${p.nota}` : ''));
   }));
 }
 
@@ -108,5 +115,6 @@ $('#eliminar').onclick = async () => {
 };
 
 $('#cancelar').onclick = () => $('#dialogo').close();
+$('#filtro').onchange = () => cargar($('#anio').value).catch(mostrarError);
 $('#anio').onchange = (e) => cargar(e.target.value).catch(mostrarError);
 cargar().catch(mostrarError);

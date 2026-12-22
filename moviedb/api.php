@@ -26,13 +26,17 @@ function tmdb(string $ruta, array $params): array
     return json_decode($body, true) ?: [];
 }
 
-// Valida fecha, nota y comentario (comunes a agregar y editar)
+// Valida fecha, lugar, nota y comentario (comunes a agregar y editar)
 function datosVista(array $in): array
 {
     $fecha = (string)($in['fecha_vista'] ?? '');
     $d = DateTime::createFromFormat('!Y-m-d', $fecha);
     if (!$d || $d->format('Y-m-d') !== $fecha || $fecha < '1900-01-01' || $fecha > date('Y-m-d')) {
         responder(['error' => 'La fecha no es válida o es futura.'], 422);
+    }
+    $lugar = $in['lugar'] ?? '';
+    if (!in_array($lugar, ['cine', 'home'], true)) {
+        responder(['error' => 'Indica dónde la viste.'], 422);
     }
     $nota = $in['nota'] ?? '';
     if ($nota === '' || $nota === null) {
@@ -41,7 +45,7 @@ function datosVista(array $in): array
         responder(['error' => 'La nota va de 1 a 10.'], 422);
     }
     $comentario = mb_substr(trim((string)($in['comentario'] ?? '')), 0, 1000);
-    return [$fecha, $nota === null ? null : (int)$nota, $comentario];
+    return [$fecha, $lugar, $nota === null ? null : (int)$nota, $comentario];
 }
 
 if (empty($_SESSION['ok'])) {
@@ -92,15 +96,15 @@ try {
             }
             $poster = (string)($in['poster_path'] ?? '');
             $poster = preg_match('#^/[A-Za-z0-9_-]+\.(jpg|png)$#', $poster) ? $poster : null;
-            [$fecha, $nota, $comentario] = datosVista($in);
-            db()->prepare('INSERT INTO peliculas (tmdb_id, titulo, anio, poster_path, fecha_vista, nota, comentario) VALUES (?,?,?,?,?,?,?)')
-                ->execute([$tmdbId, $titulo, (int)($in['anio'] ?? 0) ?: null, $poster, $fecha, $nota, $comentario]);
+            [$fecha, $lugar, $nota, $comentario] = datosVista($in);
+            db()->prepare('INSERT INTO peliculas (tmdb_id, titulo, anio, poster_path, fecha_vista, lugar, nota, comentario) VALUES (?,?,?,?,?,?,?,?)')
+                ->execute([$tmdbId, $titulo, (int)($in['anio'] ?? 0) ?: null, $poster, $fecha, $lugar, $nota, $comentario]);
             responder(['ok' => true]);
 
         case 'editar':
-            [$fecha, $nota, $comentario] = datosVista($in);
-            db()->prepare('UPDATE peliculas SET fecha_vista = ?, nota = ?, comentario = ? WHERE id = ?')
-                ->execute([$fecha, $nota, $comentario, (int)($in['id'] ?? 0)]);
+            [$fecha, $lugar, $nota, $comentario] = datosVista($in);
+            db()->prepare('UPDATE peliculas SET fecha_vista = ?, lugar = ?, nota = ?, comentario = ? WHERE id = ?')
+                ->execute([$fecha, $lugar, $nota, $comentario, (int)($in['id'] ?? 0)]);
             responder(['ok' => true]);
 
         case 'eliminar':

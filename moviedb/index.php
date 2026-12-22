@@ -43,6 +43,11 @@ $csrf = htmlspecialchars($_SESSION['csrf']);
   <header>
     <h1>Mi bitácora</h1>
     <select id="anio" aria-label="Año"></select>
+    <select id="filtro" aria-label="Dónde la vi">
+      <option value="">Todas</option>
+      <option value="cine">Cine</option>
+      <option value="home">Home Cinema</option>
+    </select>
     <form method="post">
       <input type="hidden" name="csrf" value="<?= $csrf ?>">
       <button name="salir" class="secundario">Salir</button>
@@ -64,6 +69,12 @@ $csrf = htmlspecialchars($_SESSION['csrf']);
     <form id="ficha">
       <h3 id="ficha-titulo"></h3>
       <label>Fecha en que la viste <input type="date" name="fecha_vista" required></label>
+      <label>Dónde la vi
+        <select name="lugar">
+          <option value="cine">Cine</option>
+          <option value="home">Home Cinema</option>
+        </select>
+      </label>
       <label>Nota (1 a 10) <input type="number" name="nota" min="1" max="10"></label>
       <label>Comentario <textarea name="comentario" maxlength="1000" rows="3"></textarea></label>
       <p id="ficha-error" class="error"></p>
