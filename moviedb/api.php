@@ -9,7 +9,7 @@ function responder($data, int $codigo = 200): never
     exit;
 }
 
-function tmdb(string $ruta, array $params): array
+function tmdb(string $ruta, array $params, bool $opcional = false): ?array
 {
     global $config;
     $ch = curl_init($config['tmdb_url'] . $ruta . '?' . http_build_query($params));
@@ -21,9 +21,19 @@ function tmdb(string $ruta, array $params): array
     $body   = curl_exec($ch);
     $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     if ($body === false || $status !== 200) {
+        if ($opcional) {
+            return null;
+        }
         responder(['error' => "No se pudo consultar TMDB (HTTP $status). Revisa el token."], 502);
     }
     return json_decode($body, true) ?: [];
+}
+
+// Géneros separados por coma; null si TMDB no responde (se reintenta al listar)
+function generos(int $tmdbId): ?string
+{
+    $p = tmdb("/movie/$tmdbId", ['language' => 'es'], true);
+    return $p === null ? null : mb_substr(implode(', ', array_column($p['genres'] ?? [], 'name')), 0, 255);
 }
 
 // Valida fecha, lugar, nota y comentario (comunes a agregar y editar)
@@ -83,6 +93,18 @@ try {
             $st = db()->prepare('SELECT * FROM peliculas WHERE fecha_vista BETWEEN ? AND ? ORDER BY fecha_vista DESC, id DESC');
             $st->execute(["$anio-01-01", "$anio-12-31"]);
             $peliculas = $st->fetchAll();
+            // Completa los géneros que falten (películas cargadas antes de este cambio)
+            $guardar = db()->prepare('UPDATE peliculas SET generos = ? WHERE id = ?');
+            $pendientes = 10; // máximo de consultas a TMDB por carga
+            foreach ($peliculas as &$p) {
+                if ($p['generos'] === null && $pendientes-- > 0) {
+                    $p['generos'] = generos((int)$p['tmdb_id']);
+                    if ($p['generos'] !== null) {
+                        $guardar->execute([$p['generos'], $p['id']]);
+                    }
+                }
+            }
+            unset($p);
             $anios = db()->query('SELECT DISTINCT YEAR(fecha_vista) FROM peliculas')->fetchAll(PDO::FETCH_COLUMN);
             $anios = array_unique(array_merge([(int)date('Y')], array_map('intval', $anios)));
             rsort($anios);
@@ -97,8 +119,8 @@ try {
             $poster = (string)($in['poster_path'] ?? '');
             $poster = preg_match('#^/[A-Za-z0-9_-]+\.(jpg|png)$#', $poster) ? $poster : null;
             [$fecha, $lugar, $nota, $comentario] = datosVista($in);
-            db()->prepare('INSERT INTO peliculas (tmdb_id, titulo, anio, poster_path, fecha_vista, lugar, nota, comentario) VALUES (?,?,?,?,?,?,?,?)')
-                ->execute([$tmdbId, $titulo, (int)($in['anio'] ?? 0) ?: null, $poster, $fecha, $lugar, $nota, $comentario]);
+            db()->prepare('INSERT INTO peliculas (tmdb_id, titulo, anio, poster_path, generos, fecha_vista, lugar, nota, comentario) VALUES (?,?,?,?,?,?,?,?,?)')
+                ->execute([$tmdbId, $titulo, (int)($in['anio'] ?? 0) ?: null, $poster, generos($tmdbId), $fecha, $lugar, $nota, $comentario]);
             responder(['ok' => true]);
 
         case 'editar':

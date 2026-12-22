@@ -48,6 +48,7 @@ $csrf = htmlspecialchars($_SESSION['csrf']);
       <option value="cine">Cine</option>
       <option value="home">Home Cinema</option>
     </select>
+    <select id="genero" aria-label="Género"></select>
     <form method="post">
       <input type="hidden" name="csrf" value="<?= $csrf ?>">
       <button name="salir" class="secundario">Salir</button>

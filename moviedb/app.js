@@ -66,7 +66,14 @@ async function cargar(anio) {
   const elegido = Number(anio || data.anios[0]);
   sel.replaceChildren(...data.anios.map((a) => new Option(a, a, false, a === elegido)));
   const filtro = $('#filtro').value;
-  const lista = data.peliculas.filter((p) => !filtro || p.lugar === filtro);
+  const deGenero = (p) => (p.generos ? p.generos.split(', ') : []);
+  const selGenero = $('#genero');
+  const disponibles = [...new Set(data.peliculas.flatMap(deGenero))].sort((a, b) => a.localeCompare(b, 'es'));
+  const genero = disponibles.includes(selGenero.value) ? selGenero.value : '';
+  selGenero.replaceChildren(new Option('Todos los géneros', ''), ...disponibles.map((g) => new Option(g, g)));
+  selGenero.value = genero;
+  const lista = data.peliculas.filter((p) =>
+    (!filtro || p.lugar === filtro) && (!genero || deGenero(p).includes(genero)));
   $('#resumen').textContent = `${lista.length} ${lista.length === 1 ? 'película' : 'películas'} en ${elegido}`;
   if (!filtro && lista.length) {
     const cine = lista.filter((p) => p.lugar === 'cine').length;
@@ -77,7 +84,9 @@ async function cargar(anio) {
   $('#meses').textContent = porMes.map((n, i) => n && `${MESES[i]}: ${n}`).filter(Boolean).join(' · ');
   $('#vistas').replaceChildren(...lista.map((p) => {
     const fecha = p.fecha_vista.split('-').reverse().join('-');
-    return tarjeta(p, `${fecha} · ${LUGARES[p.lugar]}` + (p.nota ? ` · ★ ${p.nota}` : ''));
+    const card = tarjeta(p, `${fecha} · ${LUGARES[p.lugar]}` + (p.nota ? ` · ★ ${p.nota}` : ''));
+    if (p.generos) card.append(el('small', p.generos));
+    return card;
   }));
 }
 
@@ -115,6 +124,6 @@ $('#eliminar').onclick = async () => {
 };
 
 $('#cancelar').onclick = () => $('#dialogo').close();
-$('#filtro').onchange = () => cargar($('#anio').value).catch(mostrarError);
+$('#filtro').onchange = $('#genero').onchange = () => cargar($('#anio').value).catch(mostrarError);
 $('#anio').onchange = (e) => cargar(e.target.value).catch(mostrarError);
 cargar().catch(mostrarError);
