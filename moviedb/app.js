@@ -72,8 +72,9 @@ async function cargar(anio) {
   const genero = disponibles.includes(selGenero.value) ? selGenero.value : '';
   selGenero.replaceChildren(new Option('Todos los géneros', ''), ...disponibles.map((g) => new Option(g, g)));
   selGenero.value = genero;
+  const minima = Number($('#minima').value);
   const lista = data.peliculas.filter((p) =>
-    (!filtro || p.lugar === filtro) && (!genero || deGenero(p).includes(genero)));
+    (!filtro || p.lugar === filtro) && (!genero || deGenero(p).includes(genero)) && (!minima || Number(p.nota) >= minima));
   $('#resumen').textContent = `${lista.length} ${lista.length === 1 ? 'película' : 'películas'} en ${elegido}`;
   if (!filtro && lista.length) {
     const cine = lista.filter((p) => p.lugar === 'cine').length;
@@ -124,6 +125,6 @@ $('#eliminar').onclick = async () => {
 };
 
 $('#cancelar').onclick = () => $('#dialogo').close();
-$('#filtro').onchange = $('#genero').onchange = () => cargar($('#anio').value).catch(mostrarError);
+$('#filtro').onchange = $('#genero').onchange = $('#minima').onchange = () => cargar($('#anio').value).catch(mostrarError);
 $('#anio').onchange = (e) => cargar(e.target.value).catch(mostrarError);
 cargar().catch(mostrarError);

@@ -49,6 +49,18 @@ $csrf = htmlspecialchars($_SESSION['csrf']);
       <option value="home">Home Cinema</option>
     </select>
     <select id="genero" aria-label="Género"></select>
+    <select id="minima" aria-label="Nota mínima">
+      <option value="">Todas las notas</option>
+      <option value="1">★ 1 o más</option>
+      <option value="2">★ 2 o más</option>
+      <option value="3">★ 3 o más</option>
+      <option value="4">★ 4 o más</option>
+      <option value="5">★ 5 o más</option>
+      <option value="6">★ 6 o más</option>
+      <option value="7">★ 7 o más</option>
+      <option value="8">★ 8 o más</option>
+      <option value="9">★ 9 o más</option>
+    </select>
     <form method="post">
       <input type="hidden" name="csrf" value="<?= $csrf ?>">
       <button name="salir" class="secundario">Salir</button>
