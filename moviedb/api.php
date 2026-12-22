@@ -29,11 +29,11 @@ function tmdb(string $ruta, array $params, bool $opcional = false): ?array
     return json_decode($body, true) ?: [];
 }
 
-// Géneros separados por coma; null si TMDB no responde (se reintenta al listar)
+// Los dos primeros géneros, separados por coma; null si TMDB no responde (se reintenta al listar)
 function generos(int $tmdbId): ?string
 {
     $p = tmdb("/movie/$tmdbId", ['language' => 'es'], true);
-    return $p === null ? null : mb_substr(implode(', ', array_column($p['genres'] ?? [], 'name')), 0, 255);
+    return $p === null ? null : mb_substr(implode(', ', array_slice(array_column($p['genres'] ?? [], 'name'), 0, 2)), 0, 255);
 }
 
 // Valida fecha, lugar, nota y comentario (comunes a agregar y editar)
