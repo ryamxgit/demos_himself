@@ -84,7 +84,8 @@ async function cargar(anio) {
   lista.forEach((p) => porMes[Number(p.fecha_vista.slice(5, 7)) - 1]++);
   $('#meses').textContent = porMes.map((n, i) => n && `${MESES[i]}: ${n}`).filter(Boolean).join(' · ');
   $('#vistas').replaceChildren(...lista.map((p) => {
-    const fecha = p.fecha_vista.split('-').reverse().join('-');
+    /* const fecha = p.fecha_vista.split('-').reverse().join('-'); */
+	const fecha = p.fecha_vista;
     const card = tarjeta(p, `${fecha} · ${LUGARES[p.lugar]}` + (p.nota ? ` · ★ ${p.nota}` : ''));
     if (p.generos) card.append(el('small', p.generos));
     return card;
