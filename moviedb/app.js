@@ -41,7 +41,7 @@ function tarjeta(p, detalle) {
   } else {
     b.append(el('span', 'Sin póster', 'sin-poster'));
   }
-  b.append(el('strong', p.titulo), el('small', detalle));
+  b.append(el('strong', p.titulo), el('smallest', detalle));
   b.onclick = () => abrir(p);
   return b;
 }
