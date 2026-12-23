@@ -1,7 +1,7 @@
 :root { color-scheme: dark; }
 * { box-sizing: border-box; }
 body { margin: 0 auto; max-width: 960px; padding: 16px; font-family: system-ui, sans-serif; background: #14161a; color: #e8e8ea; }
-input, select, textarea, button { font: inherit; font-size: 16px; padding: 10px; border-radius: 8px; border: 1px solid #3a3f48; background: #1e2127; color: inherit; }
+input, select, textarea, button { font: inherit; font-size: 14px; padding: 10px; border-radius: 8px; border: 1px solid #3a3f48; background: #1e2127; color: inherit; }
 button { background: #c8452d; border-color: #c8452d; cursor: pointer; }
 button.secundario { background: #2a2e36; border-color: #3a3f48; }
 button.peligro { background: none; color: #ff8a75; }
