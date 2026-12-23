@@ -41,7 +41,7 @@ function tarjeta(p, detalle) {
   } else {
     b.append(el('span', 'Sin póster', 'sin-poster'));
   }
-  b.append(el('strong', p.titulo), el('smallest', detalle));
+  b.append(el('strong', p.titulo), el('x-small', detalle));
   b.onclick = () => abrir(p);
   return b;
 }
@@ -87,7 +87,7 @@ async function cargar(anio) {
     /* const fecha = p.fecha_vista.split('-').reverse().join('-'); */
 	const fecha = p.fecha_vista;
     const card = tarjeta(p, `${fecha} · ${LUGARES[p.lugar]}` + (p.nota ? ` · ★ ${p.nota}` : ''));
-    if (p.generos) card.append(el('x-small', p.generos));
+    if (p.generos) card.append(el('small', p.generos));
     return card;
   }));
 }
