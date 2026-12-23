@@ -9,10 +9,10 @@ header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 header h1 { flex: 1; font-size: 1.4rem; }
 #buscador { display: flex; gap: 8px; }
 #buscador input { flex: 1; min-width: 0; }
-.galeria { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; margin-top: 12px; }
+.galeria { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
 #resultados:not(:empty) { padding-bottom: 16px; border-bottom: 1px solid #3a3f48; }
 .tarjeta { display: flex; flex-direction: column; gap: 4px; padding: 6px; text-align: left; background: #1e2127; border-color: #2a2e36; }
-.tarjeta img, .sin-poster { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; }
+.tarjeta img, .sin-poster { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 4px; }
 .sin-poster { display: grid; place-items: center; background: #2a2e36; }
 small, #meses, footer { color: #9aa0aa; }
 footer { font-size: .75rem; margin-top: 32px; }
