@@ -1,0 +1,17 @@
+body{margin:0;background:#f3f4f6;color:#111827;font-family:system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:16px}
+input,select,textarea,button{font:inherit;font-size:16px;min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #d1d5db;border-radius:10px;background:#fff;max-width:100%}
+button{background:#111827;color:#fff;border:0;font-weight:600}
+.filtros{display:flex;flex-wrap:wrap;gap:8px}.filtros input,.filtros select{flex:1 1 140px}
+.grilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin:12px 0}
+.tarjeta{background:#fff;border-radius:12px;overflow:hidden;display:block;position:relative;border:3px solid transparent}
+.tarjeta:has(input:checked){border-color:#1d4ed8}
+.tarjeta img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.tarjeta input{position:absolute;top:8px;left:8px;min-height:0;width:22px;height:22px}
+.tarjeta div{padding:10px;display:flex;flex-direction:column;gap:4px}
+.tarjeta input+div{padding-top:38px}
+small{color:#4b5563}
+.campo{display:flex;flex-direction:column;gap:4px;margin:12px 0}
+.campo input{padding:8px}.campo textarea{padding:8px 12px;min-height:80px}
+fieldset{border:1px solid #d1d5db;border-radius:10px;display:flex;flex-wrap:wrap;gap:8px}
+.error{color:#b91c1c}
