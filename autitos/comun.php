@@ -45,3 +45,23 @@ if (empty($_SESSION['ok'])) {
     echo '<form method="post" class="filtros">', csrf(), '<input type="password" name="clave" placeholder="Clave" required><button>Entrar</button></form><p>', h($error), '</p>';
     pie(); exit;
 }
+
+// Copia la imagen de la wiki a uploads/ y devuelve la ruta local (null si no se pudo)
+function copiar_imagen_catalogo(string $url): ?string {
+    if (!str_starts_with($url, 'https://static.wikia.nocookie.net/') || !function_exists('curl_init')) return null;
+    $ch = curl_init(preg_replace('#/revision/latest$#', '/revision/latest/scale-to-width-down/600', $url));
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 10,
+        CURLOPT_USERAGENT => 'InventarioAutitos/1.0 (uso personal)']);
+    $datos = curl_exec($ch);
+    $ok = curl_getinfo($ch, CURLINFO_RESPONSE_CODE) === 200;
+    if (!$ok || !is_string($datos)) return null;
+    $info = @getimagesizefromstring($datos);
+    if (!$info || $info[0] * $info[1] > 16000000) return null;
+    $img = @imagecreatefromstring($datos);
+    if (!$img) return null;
+    $lienzo = imagecreatetruecolor($info[0], $info[1]);
+    imagefill($lienzo, 0, 0, imagecolorallocate($lienzo, 255, 255, 255)); // fondo blanco si es transparente
+    imagecopy($lienzo, $img, 0, 0, 0, 0, $info[0], $info[1]);
+    $ruta = 'uploads/cat_' . sha1($url) . '.jpg';
+    return imagejpeg($lienzo, __DIR__ . '/' . $ruta, 85) ? $ruta : null;
+}
