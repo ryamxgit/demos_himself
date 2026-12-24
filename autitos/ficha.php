@@ -46,7 +46,7 @@ echo '<p><a href="index.php?', h($_SESSION['lista'] ?? ''), '">← Mi colección
 if (isset($_GET['ok'])) echo '<p class="ok">Cambios guardados.</p>';
 echo '<div class="comparar">';
 figura($a['foto_diagonal'], 'Tu auto');
-figura($a['imagen_ref'] ?: $a['imagen_url'], 'Catálogo');
+figura($a['imagen_ref'] ?: ($a['imagen_url'] ? 'img.php?id=' . (int) $a['catalogo_id'] : null), 'Catálogo');
 echo '</div><p>', h(implode(' · ', array_filter([$a['marca'], $a['anio'], $a['color'], $a['serie'], $a['toy_number'], $a['ruedas']]))), '</p>';
 if ($a['foto_base']) { echo '<div class="comparar">'; figura($a['foto_base'], 'Base'); echo '</div>'; }
 

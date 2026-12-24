@@ -49,6 +49,8 @@ if (empty($_SESSION['ok'])) {
 // Copia la imagen de la wiki a uploads/ y devuelve la ruta local (null si no se pudo)
 function copiar_imagen_catalogo(string $url): ?string {
     if (!str_starts_with($url, 'https://static.wikia.nocookie.net/') || !function_exists('curl_init')) return null;
+    $ruta = 'uploads/cat_' . sha1($url) . '.jpg';
+    if (is_file(__DIR__ . '/' . $ruta)) return $ruta; // ya la tenemos
     $ch = curl_init(preg_replace('#/revision/latest$#', '/revision/latest/scale-to-width-down/600', $url));
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 10,
         CURLOPT_USERAGENT => 'InventarioAutitos/1.0 (uso personal)']);
@@ -62,6 +64,7 @@ function copiar_imagen_catalogo(string $url): ?string {
     $lienzo = imagecreatetruecolor($info[0], $info[1]);
     imagefill($lienzo, 0, 0, imagecolorallocate($lienzo, 255, 255, 255)); // fondo blanco si es transparente
     imagecopy($lienzo, $img, 0, 0, 0, 0, $info[0], $info[1]);
-    $ruta = 'uploads/cat_' . sha1($url) . '.jpg';
-    return imagejpeg($lienzo, __DIR__ . '/' . $ruta, 85) ? $ruta : null;
+    // Se escribe aparte y se renombra, para que nadie lea una imagen a medias
+    $temporal = __DIR__ . '/' . $ruta . '.' . bin2hex(random_bytes(4));
+    return imagejpeg($lienzo, $temporal, 85) && rename($temporal, __DIR__ . '/' . $ruta) ? $ruta : null;
 }

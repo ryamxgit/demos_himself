@@ -32,7 +32,7 @@ function formulario_busqueda(string $q, string $color, int $anioBase, array $ocu
 
 function tarjeta_version(array $r, string $extra = ''): void {
     echo '<label class="tarjeta"><input type="radio" name="catalogo_id" value="', (int) $r['id'], '" ', $extra, '>',
-        $r['imagen_url'] ? '<img loading="lazy" referrerpolicy="no-referrer" src="' . h($r['imagen_url']) . '" alt="">' : '',
+        $r['imagen_url'] ? '<img loading="lazy" src="img.php?id=' . (int) $r['id'] . '" alt="">' : '',
         '<div><b>', h($r['nombre']), '</b><small>', h(implode(' · ', array_filter([$r['anio'], $r['color']]))), '</small><small>',
         h(implode(' · ', array_filter([$r['serie'], $r['toy_number'], $r['ruedas']]))), '</small></div></label>';
 }
