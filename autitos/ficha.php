@@ -1,0 +1,76 @@
+<?php
+require __DIR__ . '/comun.php';
+require __DIR__ . '/buscar.php';
+
+$id = (int) p($_GET, 'id');
+function cargar(int $id): array|false {
+    $st = db()->prepare('SELECT a.*, c.imagen_url, c.serie, c.toy_number, c.ruedas, c.nombre AS nombre_cat, m.nombre AS marca
+        FROM autos a JOIN marcas m ON m.id = a.marca_id LEFT JOIN catalogo c ON c.id = a.catalogo_id WHERE a.id = ?');
+    $st->execute([$id]);
+    return $st->fetch();
+}
+$a = cargar($id);
+if (!$a) { http_response_code(404); cabecera('No encontrado'); echo '<p><a href="index.php">← Mi colección</a></p>'; pie(); exit; }
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    validar_csrf();
+    if (p($_POST, 'accion') === 'version') {
+        $st = db()->prepare('SELECT * FROM catalogo WHERE id = ?');
+        $st->execute([(int) p($_POST, 'catalogo_id')]);
+        if ($c = $st->fetch()) {
+            $ruta = $c['imagen_url'] ? copiar_imagen_catalogo($c['imagen_url']) : null;
+            db()->prepare("UPDATE autos SET catalogo_id=?, marca_id=?, nombre=?, anio=?, color=?, imagen_ref=?, identificado_por='catalogo' WHERE id=?")
+                ->execute([$c['id'], $c['marca_id'], $c['nombre'], $c['anio'], $c['color'], $ruta, $id]);
+            unset($_SESSION['fallidas'][$id]);
+        }
+    } else {
+        $nombre = mb_substr(p($_POST, 'nombre'), 0, 150);
+        $estado = p($_POST, 'estado');
+        db()->prepare('UPDATE autos SET nombre=?, estado=?, notas=? WHERE id=?')->execute([
+            $nombre !== '' ? $nombre : $a['nombre'],
+            in_array($estado, ['excelente','bueno','regular','malo'], true) ? $estado : null,
+            p($_POST, 'notas') ?: null,
+            $id,
+        ]);
+    }
+    header("Location: ficha.php?id=$id&ok=1"); exit;
+}
+
+function figura(?string $src, string $titulo): void {
+    echo '<figure>', $src ? '<a href="' . h($src) . '" target="_blank" rel="noreferrer"><img referrerpolicy="no-referrer" src="' . h($src) . '" alt="' . h($titulo) . '"></a>'
+        : '<div class="vacio">Sin imagen</div>', '<figcaption>', h($titulo), '</figcaption></figure>';
+}
+
+cabecera($a['nombre']);
+echo '<p><a href="index.php?', h($_SESSION['lista'] ?? ''), '">← Mi colección</a></p>';
+if (isset($_GET['ok'])) echo '<p class="ok">Cambios guardados.</p>';
+echo '<div class="comparar">';
+figura($a['foto_diagonal'], 'Tu auto');
+figura($a['imagen_ref'] ?: $a['imagen_url'], 'Catálogo');
+echo '</div><p>', h(implode(' · ', array_filter([$a['marca'], $a['anio'], $a['color'], $a['serie'], $a['toy_number'], $a['ruedas']]))), '</p>';
+if ($a['foto_base']) { echo '<div class="comparar">'; figura($a['foto_base'], 'Base'); echo '</div>'; }
+
+echo '<form method="post">', csrf(), '<label class="campo">Nombre<input name="nombre" value="', h($a['nombre']), '" required></label><label class="campo">Estado<select name="estado"><option value="">Sin indicar</option>';
+foreach (['excelente','bueno','regular','malo'] as $e) echo '<option', $e === $a['estado'] ? ' selected' : '', '>', $e, '</option>';
+echo '</select></label><label class="campo">Notas<textarea name="notas">', h($a['notas']), '</textarea></label><button>Guardar cambios</button></form>';
+
+// Cambiar versión
+$buscando = isset($_GET['q']);
+$q = $buscando ? p($_GET, 'q') : ($a['nombre_cat'] ?? $a['nombre']);
+$color = p($_GET, 'color');
+$anioBase = $buscando ? (int) p($_GET, 'anio_base') : (int) $a['anio_base'];
+$pag = max(1, (int) p($_GET, 'pag'));
+echo '<h2 id="version">Cambiar versión</h2>';
+formulario_busqueda($q, $color, $anioBase, ['id' => $id]);
+if ($buscando) {
+    [$total, $filas] = buscar_catalogo($q, $color, $anioBase, $pag);
+    echo '<p>', $total, ' coincidencias.</p>';
+    if ($filas) {
+        echo '<form method="post">', csrf(), '<input type="hidden" name="accion" value="version"><div class="grilla">';
+        foreach ($filas as $r) tarjeta_version($r, 'required' . ((int) $r['id'] === (int) $a['catalogo_id'] ? ' checked' : ''));
+        echo '</div><button>Usar esta versión</button></form>';
+    }
+    paginacion(['id' => $id, 'q' => $q, 'anio_base' => $anioBase ?: '', 'color' => $color], $pag, $total);
+    echo '<script>document.getElementById("version").scrollIntoView()</script>';
+}
+pie();

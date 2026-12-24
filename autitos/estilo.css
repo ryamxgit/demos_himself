@@ -15,3 +15,13 @@ small{color:#4b5563}
 .campo input{padding:8px}.campo textarea{padding:8px 12px;min-height:80px}
 fieldset{border:1px solid #d1d5db;border-radius:10px;display:flex;flex-wrap:wrap;gap:8px}
 .error{color:#b91c1c}
+a.tarjeta{color:inherit;text-decoration:none}
+.nuevo{display:flex;align-items:center;justify-content:center;min-height:180px;border:2px dashed #9ca3af;border-radius:12px;color:#374151;font-weight:600;text-decoration:none}
+.comparar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+figure{margin:0;background:#fff;border-radius:12px;overflow:hidden}
+figure img,figure .vacio{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+figure .vacio{display:flex;align-items:center;justify-content:center;color:#4b5563}
+figcaption{padding:8px 10px;font-size:14px;font-weight:600}
+h2{font-size:20px;margin-top:32px}
+.ok{color:#15803d}
+.paginas{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:16px 0}.paginas a{display:flex;align-items:center;min-height:44px}

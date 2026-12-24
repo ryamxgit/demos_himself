@@ -19,19 +19,36 @@ $sql = 'SELECT * FROM v_grilla WHERE 1=1';
 $args = [];
 if ($q !== '') { $sql .= ' AND nombre LIKE ?'; $args[] = "%$q%"; }
 if ($marca !== '') { $sql .= ' AND marca = ?'; $args[] = $marca; }
-$st = db()->prepare($sql . ' ORDER BY nombre');
+// Celular: 16 casillas por página; escritorio: 40. Una la ocupa "+ Agregar auto"
+$porPagina = (preg_match('/Mobi/i', $_SERVER['HTTP_USER_AGENT'] ?? '') ? 16 : 40) - 1;
+$st = db()->prepare(str_replace('SELECT *', 'SELECT COUNT(*)', $sql));
+$st->execute($args);
+$total = (int) $st->fetchColumn();
+$paginas = max(1, (int) ceil($total / $porPagina));
+$pag = min(max(1, (int) p($_GET, 'pag')), $paginas);
+$st = db()->prepare($sql . ' ORDER BY nombre, id LIMIT ' . $porPagina . ' OFFSET ' . (($pag - 1) * $porPagina));
 $st->execute($args);
 $autos = $st->fetchAll();
+$filtros = array_filter(['q' => $q, 'marca' => $marca], fn($v) => $v !== '');
+$_SESSION['lista'] = http_build_query($filtros + ['pag' => $pag]); // para volver desde la ficha
 $marcas = db()->query('SELECT nombre FROM marcas ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
 
 cabecera('Mi colección');
-echo '<p>', count($autos), ' autos · <a href="agregar.php">+ Agregar auto</a></p>';
+echo '<p>', $total, $total === 1 ? ' auto</p>' : ' autos</p>';
 echo '<form class="filtros"><input type="search" name="q" value="', h($q), '" placeholder="Buscar por nombre"><select name="marca"><option value="">Todas las marcas</option>';
 foreach ($marcas as $m) echo '<option', $m === $marca ? ' selected' : '', '>', h($m), '</option>';
 echo '</select><button>Filtrar</button></form><div class="grilla">';
+echo '<a class="nuevo" href="agregar.php">+ Agregar auto</a>';
 foreach ($autos as $a) {
-    echo '<div class="tarjeta"><img loading="lazy" referrerpolicy="no-referrer" src="', h($a['miniatura']), '" data-propia="', h($a['foto_diagonal']), '" onerror="this.onerror=null;this.src=this.dataset.propia" alt=""><div><b>', h($a['nombre']),
-        '</b><small>', h($a['marca'] . ($a['anio'] ? ' · ' . $a['anio'] : '')), '</small></div></div>';
+    echo '<a class="tarjeta" href="ficha.php?id=', (int) $a['id'], '"><img loading="lazy" referrerpolicy="no-referrer" src="', h($a['miniatura']), '" data-propia="', h($a['foto_diagonal']), '" onerror="this.onerror=null;this.src=this.dataset.propia" alt=""><div><b>', h($a['nombre']),
+        '</b><small>', h($a['marca'] . ($a['anio'] ? ' · ' . $a['anio'] : '')), '</small></div></a>';
 }
 echo '</div>';
+if ($paginas > 1) {
+    echo '<nav class="paginas">';
+    echo $pag > 1 ? '<a href="?' . h(http_build_query($filtros + ['pag' => $pag - 1])) . '">← Anterior</a>' : '<span></span>';
+    echo '<span>Página ', $pag, ' de ', $paginas, '</span>';
+    echo $pag < $paginas ? '<a href="?' . h(http_build_query($filtros + ['pag' => $pag + 1])) . '">Siguiente →</a>' : '<span></span>';
+    echo '</nav>';
+}
 pie();

@@ -24,7 +24,7 @@ function db(): PDO {
 
 function cabecera(string $titulo): void {
     echo '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
-        '<title>', h($titulo), '</title><link rel="stylesheet" href="estilo.css"></head><body><main><h1>', h($titulo), '</h1>';
+        '<title>', h($titulo), '</title><link rel="stylesheet" href="estilo.css?v=3"></head><body><main><h1>', h($titulo), '</h1>';
 }
 function pie(): void { echo '</main></body></html>'; }
 
