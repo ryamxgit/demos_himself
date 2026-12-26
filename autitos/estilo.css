@@ -25,3 +25,6 @@ figcaption{padding:8px 10px;font-size:14px;font-weight:600}
 h2{font-size:20px;margin-top:32px}
 .ok{color:#15803d}
 .paginas{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:16px 0}.paginas a{display:flex;align-items:center;min-height:44px}
+/* Las fotos del catálogo vienen en proporciones distintas: se muestran completas, sin recorte.
+   Las propias siguen rellenando la tarjeta. */
+.tarjeta img[src^="uploads/cat_"],.tarjeta img[src^="img.php"],figure img[src^="uploads/cat_"],figure img[src^="img.php"]{object-fit:contain;background:#fff}
