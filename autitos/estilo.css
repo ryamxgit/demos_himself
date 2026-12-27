@@ -28,3 +28,4 @@ h2{font-size:20px;margin-top:32px}
 /* Las fotos del catálogo vienen en proporciones distintas: se muestran completas, sin recorte.
    Las propias siguen rellenando la tarjeta. */
 .tarjeta img[src^="uploads/cat_"],.tarjeta img[src^="img.php"],figure img[src^="uploads/cat_"],figure img[src^="img.php"]{object-fit:contain;background:#fff}
+.tarjeta img.catalogo{object-fit:contain;background:#fff}

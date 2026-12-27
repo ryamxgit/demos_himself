@@ -40,7 +40,7 @@ foreach ($marcas as $m) echo '<option', $m === $marca ? ' selected' : '', '>', h
 echo '</select><button>Filtrar</button></form><div class="grilla">';
 echo '<a class="nuevo" href="agregar.php">+ Agregar auto</a>';
 foreach ($autos as $a) {
-    echo '<a class="tarjeta" href="ficha.php?id=', (int) $a['id'], '"><img loading="lazy" referrerpolicy="no-referrer" src="', h($a['miniatura']), '" data-propia="', h($a['foto_diagonal']), '" onerror="this.onerror=null;this.src=this.dataset.propia" alt=""><div><b>', h($a['nombre']),
+    echo '<a class="tarjeta" href="ficha.php?id=', (int) $a['id'], '"><img loading="lazy" referrerpolicy="no-referrer" class="', $a['miniatura'] === $a['foto_diagonal'] ? 'propia' : 'catalogo', '" src="', h($a['miniatura']), '" data-propia="', h($a['foto_diagonal']), '" onerror="this.onerror=null;this.src=this.dataset.propia" alt=""><div><b>', h($a['nombre']),
         '</b><small>', h($a['marca'] . ($a['anio'] ? ' · ' . $a['anio'] : '')), '</small></div></a>';
 }
 echo '</div>';
