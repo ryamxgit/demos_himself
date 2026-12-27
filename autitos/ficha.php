@@ -23,6 +23,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ->execute([$c['id'], $c['marca_id'], $c['nombre'], $c['anio'], $c['color'], $ruta, $id]);
             unset($_SESSION['fallidas'][$id]);
         }
+    } elseif (p($_POST, 'accion') === 'marca') {
+        $st = db()->prepare('SELECT id FROM marcas WHERE id = ?');
+        $st->execute([(int) p($_POST, 'marca_id')]);
+        $nueva = (int) $st->fetchColumn();
+        if ($nueva && $nueva !== (int) $a['marca_id']) {
+            db()->prepare('UPDATE autos SET marca_id=? WHERE id=?')->execute([$nueva, $id]);
+            // La versión del catálogo pertenece a la marca anterior: se desvincula
+            if ($a['catalogo_id']) {
+                db()->prepare("UPDATE autos SET catalogo_id=NULL, anio=NULL, color=NULL, imagen_ref=NULL, identificado_por='manual' WHERE id=?")->execute([$id]);
+            }
+        }
     } else {
         $nombre = mb_substr(p($_POST, 'nombre'), 0, 150);
         $estado = p($_POST, 'estado');
@@ -47,7 +58,14 @@ if (isset($_GET['ok'])) echo '<p class="ok">Cambios guardados.</p>';
 echo '<div class="comparar">';
 figura($a['foto_diagonal'], 'Tu auto');
 figura($a['imagen_ref'] ?: ($a['imagen_url'] ? 'img.php?id=' . (int) $a['catalogo_id'] : null), 'Catálogo');
-echo '</div><p>', h(implode(' · ', array_filter([$a['marca'], $a['anio'], $a['color'], $a['serie'], $a['toy_number'], $a['ruedas']]))), '</p>';
+echo '</div>';
+// Marca con lápiz para cambiarla (se despliega sin JavaScript)
+echo '<details style="margin-top:12px"><summary style="list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:44px" aria-label="Editar marca"><b>', h($a['marca']), '</b>',
+    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></summary>',
+    '<form method="post" class="filtros">', csrf(), '<input type="hidden" name="accion" value="marca"><select name="marca_id" aria-label="Marca">';
+foreach (db()->query('SELECT id, nombre FROM marcas ORDER BY id') as $m) echo '<option value="', (int) $m['id'], '"', (int) $m['id'] === (int) $a['marca_id'] ? ' selected' : '', '>', h($m['nombre']), '</option>';
+echo '</select><button>Cambiar marca</button></form></details>';
+echo '<p>', h(implode(' · ', array_filter([$a['anio'], $a['color'], $a['serie'], $a['toy_number'], $a['ruedas']]))), '</p>';
 if ($a['foto_base']) { echo '<div class="comparar">'; figura($a['foto_base'], 'Base'); echo '</div>'; }
 
 echo '<form method="post">', csrf(), '<label class="campo">Nombre<input name="nombre" value="', h($a['nombre']), '" required></label><label class="campo">Estado<select name="estado"><option value="">Sin indicar</option>';
