@@ -12,9 +12,21 @@ function cargar(int $id): array|false {
 $a = cargar($id);
 if (!$a) { http_response_code(404); cabecera('No encontrado'); echo '<p><a href="index.php">← Mi colección</a></p>'; pie(); exit; }
 
+$error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     validar_csrf();
-    if (p($_POST, 'accion') === 'version') {
+    if (p($_POST, 'accion') === 'foto') {
+        try {
+            $nueva = guardar_foto('foto_diagonal');
+            if (!$nueva) throw new RuntimeException('No elegiste ninguna foto.');
+            db()->prepare('UPDATE autos SET foto_diagonal=? WHERE id=?')->execute([$nueva, $id]);
+            // La anterior ya no la usa nadie: se borra para no ocupar espacio
+            $anterior = __DIR__ . '/uploads/' . basename($a['foto_diagonal']);
+            if (is_file($anterior)) unlink($anterior);
+        } catch (RuntimeException $e) {
+            $error = $e->getMessage();
+        }
+    } elseif (p($_POST, 'accion') === 'version') {
         $st = db()->prepare('SELECT * FROM catalogo WHERE id = ?');
         $st->execute([(int) p($_POST, 'catalogo_id')]);
         if ($c = $st->fetch()) {
@@ -44,7 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $id,
         ]);
     }
-    header("Location: ficha.php?id=$id&ok=1"); exit;
+    if ($error === '') { header("Location: ficha.php?id=$id&ok=1"); exit; }
 }
 
 function figura(?string $src, string $titulo): void {
@@ -55,10 +67,15 @@ function figura(?string $src, string $titulo): void {
 cabecera($a['nombre']);
 echo '<p><a href="index.php?', h($_SESSION['lista'] ?? ''), '">← Mi colección</a></p>';
 if (isset($_GET['ok'])) echo '<p class="ok">Cambios guardados.</p>';
+if ($error !== '') echo '<p class="error">', h($error), '</p>';
 echo '<div class="comparar">';
 figura($a['foto_diagonal'], 'Tu auto');
 figura($a['imagen_ref'] ?: ($a['imagen_url'] ? 'img.php?id=' . (int) $a['catalogo_id'] : null), 'Catálogo');
 echo '</div>';
+// Volver a tomar la foto en diagonal
+echo '<details style="margin-top:12px"', $error !== '' ? ' open' : '', '><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px">Cambiar mi foto</summary>',
+    '<form method="post" enctype="multipart/form-data">', csrf(), '<input type="hidden" name="accion" value="foto">',
+    '<label class="campo">Nueva foto en diagonal<input type="file" name="foto_diagonal" accept="image/*" required></label><button>Reemplazar foto</button></form></details>';
 // Marca con lápiz para cambiarla (se despliega sin JavaScript)
 echo '<details style="margin-top:12px"><summary style="list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:44px" aria-label="Editar marca"><b>', h($a['marca']), '</b>',
     '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></summary>',
@@ -91,4 +108,5 @@ if ($buscando) {
     paginacion(['id' => $id, 'q' => $q, 'anio_base' => $anioBase ?: '', 'color' => $color], $pag, $total);
     echo '<script>document.getElementById("version").scrollIntoView()</script>';
 }
+echo '<script src="fotos.js?v=2"></script>';
 pie();

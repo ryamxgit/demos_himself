@@ -68,3 +68,20 @@ function copiar_imagen_catalogo(string $url): ?string {
     $temporal = __DIR__ . '/' . $ruta . '.' . bin2hex(random_bytes(4));
     return imagejpeg($lienzo, $temporal, 85) && rename($temporal, __DIR__ . '/' . $ruta) ? $ruta : null;
 }
+
+// Reescribe la imagen con GD: valida que sea una foto y la reduce
+function guardar_foto(string $campo): ?string {
+    $f = $_FILES[$campo] ?? null;
+    if (!$f || $f['error'] === UPLOAD_ERR_NO_FILE) return null;
+    if ($f['error'] !== UPLOAD_ERR_OK) throw new RuntimeException('La foto no subió (quizás supera el límite del hosting).');
+    $info = @getimagesize($f['tmp_name']);
+    if (!$info || !in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) throw new RuntimeException('Usa fotos JPG, PNG o WebP.');
+    if ($info[0] * $info[1] > 16000000) throw new RuntimeException('La foto es demasiado grande.');
+    $img = imagecreatefromstring(file_get_contents($f['tmp_name']));
+    if (!$img) throw new RuntimeException('No pude leer la foto.');
+    $escala = min(1, 1600 / max($info[0], $info[1]));
+    if ($escala < 1) $img = imagescale($img, (int) round($info[0] * $escala), (int) round($info[1] * $escala));
+    $ruta = 'uploads/' . bin2hex(random_bytes(12)) . '.jpg';
+    if (!imagejpeg($img, __DIR__ . '/' . $ruta, 85)) throw new RuntimeException('No pude guardar la foto; revisa permisos de uploads.');
+    return $ruta;
+}
