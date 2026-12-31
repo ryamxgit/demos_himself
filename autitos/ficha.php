@@ -20,6 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $nueva = guardar_foto('foto_diagonal');
             if (!$nueva) throw new RuntimeException('No elegiste ninguna foto.');
             db()->prepare('UPDATE autos SET foto_diagonal=? WHERE id=?')->execute([$nueva, $id]);
+            registrar($id, 'Foto reemplazada');
             // La anterior ya no la usa nadie: se borra para no ocupar espacio
             $anterior = __DIR__ . '/uploads/' . basename($a['foto_diagonal']);
             if (is_file($anterior)) unlink($anterior);
@@ -34,13 +35,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             db()->prepare("UPDATE autos SET catalogo_id=?, marca_id=?, nombre=?, anio=?, color=?, imagen_ref=?, identificado_por='catalogo' WHERE id=?")
                 ->execute([$c['id'], $c['marca_id'], $c['nombre'], $c['anio'], $c['color'], $ruta, $id]);
             unset($_SESSION['fallidas'][$id]);
+            registrar($id, 'Versión cambiada', implode(' · ', array_filter([$c['nombre'], $c['anio'], $c['color'], $c['toy_number']])));
         }
     } elseif (p($_POST, 'accion') === 'marca') {
-        $st = db()->prepare('SELECT id FROM marcas WHERE id = ?');
+        $st = db()->prepare('SELECT id, nombre FROM marcas WHERE id = ?');
         $st->execute([(int) p($_POST, 'marca_id')]);
-        $nueva = (int) $st->fetchColumn();
+        $fila = $st->fetch();
+        $nueva = (int) ($fila['id'] ?? 0);
         if ($nueva && $nueva !== (int) $a['marca_id']) {
             db()->prepare('UPDATE autos SET marca_id=? WHERE id=?')->execute([$nueva, $id]);
+            registrar($id, 'Marca cambiada', $a['marca'] . ' → ' . $fila['nombre']);
             // La versión del catálogo pertenece a la marca anterior: se desvincula
             if ($a['catalogo_id']) {
                 db()->prepare("UPDATE autos SET catalogo_id=NULL, anio=NULL, color=NULL, imagen_ref=NULL, identificado_por='manual' WHERE id=?")->execute([$id]);
@@ -49,12 +53,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $nombre = mb_substr(p($_POST, 'nombre'), 0, 150);
         $estado = p($_POST, 'estado');
-        db()->prepare('UPDATE autos SET nombre=?, estado=?, notas=? WHERE id=?')->execute([
-            $nombre !== '' ? $nombre : $a['nombre'],
-            in_array($estado, ['excelente','bueno','regular','malo'], true) ? $estado : null,
-            p($_POST, 'notas') ?: null,
-            $id,
-        ]);
+        $nombre = $nombre !== '' ? $nombre : $a['nombre'];
+        $estado = in_array($estado, ['excelente','bueno','regular','malo'], true) ? $estado : null;
+        $notas = p($_POST, 'notas') ?: null;
+        db()->prepare('UPDATE autos SET nombre=?, estado=?, notas=? WHERE id=?')->execute([$nombre, $estado, $notas, $id]);
+        // Solo se anota lo que de verdad cambió
+        $cambios = [];
+        if ($nombre !== $a['nombre']) $cambios[] = 'nombre: ' . $a['nombre'] . ' → ' . $nombre;
+        if ($estado !== $a['estado']) $cambios[] = 'estado: ' . ($a['estado'] ?? 'sin indicar') . ' → ' . ($estado ?? 'sin indicar');
+        if (str_replace("\r\n", "\n", (string) $notas) !== str_replace("\r\n", "\n", trim((string) $a['notas']))) $cambios[] = 'notas actualizadas';
+        if ($cambios) registrar($id, 'Datos editados', implode('; ', $cambios));
     }
     if ($error === '') { header("Location: ficha.php?id=$id&ok=1"); exit; }
 }
@@ -108,5 +116,8 @@ if ($buscando) {
     paginacion(['id' => $id, 'q' => $q, 'anio_base' => $anioBase ?: '', 'color' => $color], $pag, $total);
     echo '<script>document.getElementById("version").scrollIntoView()</script>';
 }
+echo '<h2>Historial</h2><ul style="padding-left:18px;color:#4b5563;font-size:14px;line-height:1.6">';
+foreach (historial($id) as $l) echo '<li><b>', h($l['fecha']), '</b> — ', h($l['accion']), $l['detalle'] ? ': ' . h($l['detalle']) : '', '</li>';
+echo '</ul>';
 echo '<script src="fotos.js?v=2"></script>';
 pie();

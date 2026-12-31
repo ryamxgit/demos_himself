@@ -85,3 +85,29 @@ function guardar_foto(string $campo): ?string {
     if (!imagejpeg($img, __DIR__ . '/' . $ruta, 85)) throw new RuntimeException('No pude guardar la foto; revisa permisos de uploads.');
     return $ruta;
 }
+
+// Historial: si fallara (por ejemplo, falta la tabla) la app sigue funcionando y queda en el error_log
+function registrar(int $autoId, string $accion, ?string $detalle = null): void {
+    try {
+        db()->prepare('INSERT INTO autitos_log (auto_id, accion, detalle) VALUES (?,?,?)')
+            ->execute([$autoId, $accion, $detalle === null ? null : mb_substr($detalle, 0, 500)]);
+    } catch (PDOException $e) {
+        error_log('autitos_log: ' . $e->getMessage());
+    }
+}
+
+// Entradas de un auto, de la más nueva a la más antigua, en hora de Chile
+function historial(int $autoId): array {
+    try {
+        $st = db()->prepare('SELECT accion, detalle, UNIX_TIMESTAMP(creado_en) AS momento FROM autitos_log WHERE auto_id = ? ORDER BY id DESC');
+        $st->execute([$autoId]);
+        $filas = $st->fetchAll();
+    } catch (PDOException $e) {
+        error_log('autitos_log: ' . $e->getMessage());
+        return [];
+    }
+    foreach ($filas as &$f) {
+        $f['fecha'] = (new DateTime('@' . $f['momento']))->setTimezone(new DateTimeZone('America/Santiago'))->format('d-m-Y H:i');
+    }
+    return $filas;
+}

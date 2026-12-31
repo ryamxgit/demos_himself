@@ -31,6 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $cat ? 'catalogo' : 'manual',
                 p($_POST, 'notas') ?: null,
             ]);
+        registrar((int) db()->lastInsertId(), 'Agregado', $cat ? 'Versión del catálogo' : 'Datos a mano');
         header('Location: index.php'); exit;
     } catch (RuntimeException $e) {
         $error = $e->getMessage();
